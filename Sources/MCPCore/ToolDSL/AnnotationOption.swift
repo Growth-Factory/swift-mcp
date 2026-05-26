@@ -12,6 +12,10 @@
 /// - `idempotentHint: false` – repeated calls may have different effects
 /// - `openWorldHint: true` – tool interacts with external systems
 ///
+/// Note that nil-valued hints are omitted from the wire JSON. Some validators
+/// (e.g. OpenAI Apps store submissions) require every hint to appear as an
+/// explicit `true`/`false`. Use the explicit-hint cases below in that case.
+///
 /// Example:
 /// ```swift
 /// @Tool
@@ -26,9 +30,14 @@
 /// struct DeleteEvent {
 ///     static let name = "delete_event"
 ///     static let description = "Delete a calendar event"
-///     static let annotations: [AnnotationOption] = [.idempotent, .title("Delete Event")]
-///     // No .readOnly → destructive is the implicit default
-///     // ...
+///     static let annotations: [AnnotationOption] = [
+///         .readOnlyHint(false),
+///         .destructiveHint(true),
+///         .openWorldHint(true),
+///         .idempotent,
+///         .title("Delete Event"),
+///     ]
+///     // All four hints emitted explicitly for strict validators.
 /// }
 /// ```
 public enum AnnotationOption: Sendable, Equatable {
@@ -44,6 +53,15 @@ public enum AnnotationOption: Sendable, Equatable {
 
     /// Human-readable title for UI display.
     case title(String)
+
+    // Explicit-hint cases. Use these when a hint must appear in the wire
+    // JSON as a specific boolean — the semantic shortcuts above can only
+    // set hints to certain combinations (e.g. there is no shortcut that
+    // sets `readOnlyHint: false`).
+    case readOnlyHint(Bool)
+    case destructiveHint(Bool)
+    case idempotentHint(Bool)
+    case openWorldHint(Bool)
 }
 
 public extension AnnotationOption {
@@ -66,6 +84,14 @@ public extension AnnotationOption {
                     annotations.openWorldHint = false
                 case let .title(t):
                     annotations.title = t
+                case let .readOnlyHint(v):
+                    annotations.readOnlyHint = v
+                case let .destructiveHint(v):
+                    annotations.destructiveHint = v
+                case let .idempotentHint(v):
+                    annotations.idempotentHint = v
+                case let .openWorldHint(v):
+                    annotations.openWorldHint = v
             }
         }
 
